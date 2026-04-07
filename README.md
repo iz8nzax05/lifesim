@@ -16,7 +16,7 @@ The physics shader loops over every particle for each particle (O(n²) in GLSL),
 
 Rendering reads positions directly from the texture in the vertex shader using `gl_VertexID` — no CPU readback. Single `gl.drawArrays(gl.POINTS, ...)` call per frame.
 
-Cap is 4096 particles — hard limit imposed by the fragment shader loop.
+GPU sim is capped at 4096 particles — hard limit from the fragment shader loop. CPU fallback handles up to 25,000 but is slower.
 
 ---
 
@@ -26,7 +26,7 @@ Cap is 4096 particles — hard limit imposed by the fragment shader loop.
 - **Force matrix**: per-type sliders for attraction to every other type (-1 repel → +1 attract)
 - **Type colors**: click type swatch → color picker
 - **Spawn at cursor**: pick types + count → click or press `1`
-- `Space` pause · `R` reset · `Scroll` sim speed · `M` toggle menu
+- `Space` pause · `R` reset · `Scroll` sim speed (0.25×–3×) · `M` toggle menu
 
 ---
 
@@ -41,7 +41,7 @@ python -m http.server 8080
 ```
 Then open `http://localhost:8080`.
 
-Requires WebGL2. Falls back to a CPU version (web worker) if WebGL2 isn't available.
+Requires WebGL2. Falls back to a CPU version if unavailable — same physics, spatial grid optimization, runs on the main thread.
 
 ---
 
@@ -52,7 +52,7 @@ index.html              # Canvas + UI (143 lines)
 js/
   simulation-gpu.js     # GPU ping-pong physics + shader (327 lines)
   simulation.js         # CPU fallback simulation (248 lines)
-  simulation-worker.js  # Web worker for CPU sim (43 lines)
+  simulation-worker.js  # Worker wrapper for CPU sim (43 lines)
   renderer.js           # WebGL2 point sprite renderer (204 lines)
   app.js                # App loop, controls, UI binding (590 lines)
   slider.js             # Custom slider widget (69 lines)
