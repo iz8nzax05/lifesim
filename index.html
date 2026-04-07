@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LifeSim</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #1e1e1e; color: #cccccc; font-family: system-ui, sans-serif; }
+    #canvas { display: block; width: 100%; height: 100vh; cursor: crosshair; }
+    #ui {
+      position: fixed; top: 12px; left: 12px; z-index: 10;
+      background: #2d2d30; padding: 14px; border-radius: 8px; border: 1px solid #3e3e42;
+      font-size: 13px; pointer-events: auto; max-height: 95vh; overflow-y: auto;
+    }
+    #ui .row { margin-bottom: 10px; }
+    #ui .row:last-child { margin-bottom: 0; }
+    .slider-label { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; color: #858585; }
+    #ui .row label.row-name { display: block; width: auto; margin-bottom: 4px; font-size: 12px; color: #858585; }
+    #ui .row .row-slider { display: flex; align-items: center; gap: 8px; }
+    .control-line { display: flex; align-items: center; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+    .control-line .control-label { min-width: 90px; color: #858585; font-size: 12px; }
+    .control-line .control-value { min-width: 36px; text-align: right; font-size: 12px; color: #b0b0b0; }
+    .slider-value-input {
+      width: 3.5em; min-width: 36px; text-align: right; font-size: 12px; color: #b0b0b0;
+      background: transparent; border: 1px solid transparent; border-radius: 3px; padding: 2px 4px;
+      font-family: inherit; box-sizing: border-box;
+    }
+    .slider-value-input:hover { border-color: #3e3e42; }
+    .slider-value-input:focus { outline: none; border-color: #3eb89a; background: #252526; color: #cccccc; }
+    .behavior-slider-wrap .slider-value-input { width: 2.5em; min-width: 28px; font-size: 10px; }
+    .ui-separator { height: 1px; background: rgba(255,255,255,0.12); margin: 10px 0; }
+    #ui .slider {
+      width: 120px; height: 8px; background: #3e3e42; border-radius: 4px;
+      display: inline-block; vertical-align: middle; cursor: pointer;
+    }
+    #ui .slider > div { height: 100%; background: #3eb89a; border-radius: 4px; }
+    #top-right { position: fixed; top: 12px; right: 12px; background: #2d2d30; padding: 8px 12px; border-radius: 6px; font-size: 14px; border: 1px solid #3e3e42; color: #cccccc; }
+    #top-right .speed-line { font-size: 12px; color: #858585; margin-top: 4px; }
+    button { margin-top: 8px; padding: 6px 14px; background: #3e3e42; color: #cccccc; border: 1px solid #555; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    button:hover { background: #4e4e52; }
+    button#spawn-btn { background: #2e5a4e; border-color: #3eb89a; color: #e0f2ee; }
+    button#spawn-btn:hover { background: #3a6b5c; }
+    .hint { font-size: 11px; color: #707070; margin-top: 6px; }
+    .ui-panel { margin-top: 12px; padding: 10px; background: #252526; border-radius: 6px; border: 1px solid #3e3e42; }
+    .ui-panel:first-of-type { margin-top: 8px; }
+    .type-editor { margin-top: 12px; }
+    .slider { user-select: none; -webkit-user-select: none; }
+    .type-editor .row-label { font-size: 12px; color: #858585; margin-bottom: 6px; }
+    .type-swatches { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 6px; }
+    .type-swatch { width: 28px; height: 28px; border-radius: 4px; border: 2px solid #3e3e42; cursor: pointer; flex-shrink: 0; }
+    .type-swatch:hover { border-color: #555; }
+    .type-swatch.selected { border-color: #3eb89a; box-shadow: 0 0 0 1px #3eb89a; }
+    .type-swatch.disabled { opacity: 0.4; filter: grayscale(0.5); }
+    .type-swatch-wrap { position: relative; display: inline-block; }
+    .type-toggle { position: absolute; bottom: -1px; right: -1px; width: 11px; height: 11px; margin: 0; cursor: pointer; accent-color: #3eb89a; }
+    .type-color-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .type-color-row label { width: auto; margin-right: 4px; }
+    .type-color-row input[type="color"] { width: 36px; height: 28px; padding: 0; border: 1px solid #3e3e42; border-radius: 4px; cursor: pointer; background: #2d2d30; }
+    .behavior-panel { margin-top: 12px; }
+    .behavior-title { font-size: 12px; color: #b0b0b0; margin-bottom: 6px; }
+    .behavior-title span { color: #3eb89a; font-weight: 600; }
+    .behavior-sliders { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: flex-end; }
+    .behavior-slider-wrap { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+    .behavior-slider-wrap .behavior-num { font-size: 10px; color: #707070; font-weight: 600; }
+    .behavior-slider-wrap .slider { width: 36px; height: 5px; background: #3e3e42; border-radius: 2px; }
+    .behavior-slider-wrap .slider > div { height: 100%; background: #3eb89a; border-radius: 2px; }
+    .behavior-slider-wrap .val { font-size: 10px; color: #707070; min-width: 28px; text-align: center; }
+    .spawn-panel { margin-top: 12px; }
+    .spawn-panel .row-label { font-size: 12px; color: #858585; margin-bottom: 4px; }
+    .spawn-types { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .spawn-types label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; cursor: pointer; margin: 0; }
+    .spawn-types input { margin: 0; accent-color: #3eb89a; }
+    .spawn-row { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+    .spawn-row .spawn-count-wrap { display: flex; flex-direction: column; gap: 4px; }
+    .spawn-row .spawn-count-wrap .row-name { font-size: 12px; color: #aaa; margin: 0; }
+    .spawn-row .slider { width: 60px; height: 6px; background: #3e3e42; }
+    .spawn-row .slider > div { height: 100%; background: #3eb89a; border-radius: 3px; }
+    .spawn-row button { padding: 6px 12px; font-size: 12px; }
+    .spawn-row .row-name { color: #858585; }
+    #menu-tab {
+      position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 20;
+      padding: 10px 6px; background: #2d2d30; border: 1px solid #3e3e42; border-left: none;
+      border-radius: 0 6px 6px 0; cursor: pointer; color: #858585; font-size: 12px;
+      writing-mode: vertical-rl; text-orientation: mixed; letter-spacing: 1px;
+    }
+    #menu-tab:hover { color: #3eb89a; background: #353538; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" width="3440" height="1440"></canvas>
+  <div id="top-right">
+    <div id="fps">0 FPS</div>
+    <div class="speed-line">Speed: <span id="sim-speed">1.0×</span> (scroll on canvas)</div>
+  </div>
+  <div id="menu-tab" title="Hide menu (M)">Hide</div>
+  <div id="ui">
+    <div class="row"><label class="row-name slider-label">Particles</label><div class="row-slider"><div id="particle-count" class="slider"><div></div></div><input type="text" id="particle-count-value" class="slider-value-input" value="1200" aria-label="Particle count" /></div></div>
+    <div class="row"><label class="row-name slider-label">Types</label><div class="row-slider"><div id="particle-types" class="slider"><div></div></div><input type="text" id="particle-types-value" class="slider-value-input" value="5" aria-label="Particle types" /></div></div>
+    <div class="row"><label class="row-name slider-label">Dampening</label><div class="row-slider"><div id="dampening" class="slider"><div></div></div><input type="text" id="dampening-value" class="slider-value-input" value="0.85" aria-label="Dampening" /></div></div>
+    <div class="row" title="Radius within which particles repel."><label class="row-name slider-label">Repulsion</label><div class="row-slider"><div id="repulsion-radius" class="slider"><div></div></div><input type="text" id="repulsion-radius-value" class="slider-value-input" value="20" aria-label="Repulsion radius" /></div></div>
+    <div class="row" title="Radius for attraction/repulsion forces."><label class="row-name slider-label">Interaction</label><div class="row-slider"><div id="interaction-radius" class="slider"><div></div></div><input type="text" id="interaction-radius-value" class="slider-value-input" value="60" aria-label="Interaction radius" /></div></div>
+    <div class="row" title="Density limit for force scaling."><label class="row-name slider-label">Density limit</label><div class="row-slider"><div id="density-limit" class="slider"><div></div></div><input type="text" id="density-limit-value" class="slider-value-input" value="60" aria-label="Density limit" /></div></div>
+    <div class="row" title="Draw size of each particle."><label class="row-name slider-label">Point size</label><div class="row-slider"><div id="point-size" class="slider"><div></div></div><input type="text" id="point-size-value" class="slider-value-input" value="2" aria-label="Point size" /></div></div>
+    <div class="row"><button id="reset-btn">Reset</button></div>
+    <div class="ui-separator"></div>
+    <div class="ui-panel type-editor">
+      <div class="row-label">Type colors · click to edit, toggle = in sim</div>
+      <div class="type-swatches" id="type-swatches"></div>
+      <div class="type-color-row" id="type-color-row">
+        <label>Edit type <span id="type-edit-index">0</span></label>
+        <input type="color" id="type-color-picker" value="#00ffff" title="Color for selected type">
+      </div>
+    </div>
+    <div class="ui-panel behavior-panel" id="behavior-panel">
+      <div class="behavior-title">Type <span id="behavior-type-num">0</span>: pull to each type ← repel · attract →</div>
+      <div class="behavior-sliders" id="behavior-sliders"></div>
+    </div>
+    <div class="ui-panel spawn-panel" id="spawn-panel">
+      <div class="row-label">Spawn at cursor — pick types, move mouse, then Spawn or press 1</div>
+      <div class="spawn-types" id="spawn-types"></div>
+      <div class="spawn-row">
+        <div class="spawn-count-wrap">
+          <label class="row-name">Count</label>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div id="spawn-count" class="slider"><div></div></div>
+            <input type="text" id="spawn-count-value" class="slider-value-input" value="80" aria-label="Spawn count" />
+          </div>
+        </div>
+        <button type="button" id="spawn-btn">Spawn</button>
+      </div>
+    </div>
+    <div class="hint">Space: Pause · R: Reset · 1: Spawn · M: Toggle menu</div>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/slider.js"></script>
+  <script src="js/simulation.js"></script>
+  <script src="js/simulation-gpu.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
