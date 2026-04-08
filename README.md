@@ -48,15 +48,15 @@ Requires WebGL2. Falls back to a CPU version if unavailable — same physics, sp
 ## Structure
 
 ```
-index.html              # Canvas + UI (143 lines)
+index.html              # Canvas + UI (142 lines)
 js/
-  simulation-gpu.js     # GPU ping-pong physics + shader (327 lines)
-  simulation.js         # CPU fallback simulation (248 lines)
-  simulation-worker.js  # Worker wrapper for CPU sim (43 lines)
-  renderer.js           # WebGL2 point sprite renderer (204 lines)
-  app.js                # App loop, controls, UI binding (590 lines)
-  slider.js             # Custom slider widget (69 lines)
+  simulation-gpu.js     # GPU ping-pong physics + shader (308 lines)
+  simulation.js         # CPU fallback simulation (232 lines)
+  simulation-worker.js  # Worker wrapper for CPU sim (41 lines)
+  renderer.js           # WebGL2 point sprite renderer (191 lines)
+  app.js                # App loop, controls, UI binding (569 lines)
+  slider.js             # Custom slider widget (63 lines)
   utils.js              # Utilities (13 lines)
 ```
 
-**~1,640 lines.**
+**~1,560 lines.**
