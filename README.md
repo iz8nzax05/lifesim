@@ -1,62 +1,28 @@
 # LifeSim
 
-Browser particle life simulation. Particles attract and repel each other based on a configurable force matrix — tweak the numbers and watch completely different behaviors emerge. Physics runs entirely on the GPU.
+Browser-based particle life simulation — particles attract and repel each other according to a
+configurable force matrix, and tweaking the numbers produces completely different emergent
+behavior. Physics runs entirely on the GPU: positions and velocities are packed into a
+floating-point texture, and each frame a fragment shader computes the next state into a second
+texture, then the two swap — a ping-pong technique that keeps everything on the GPU with no
+readback to the CPU. Attraction and repulsion between particle types come from a 10×10 force
+matrix sampled per pair, with density limiting so overcrowded same-type particles don't just
+clump forever, and toroidal wrapping so the space has no edges.
 
----
+It's capped at 4096 particles on the GPU path (a hard limit of the per-particle loop running
+inside the shader) — a slower CPU fallback handles up to 25,000.
 
-## How the GPU simulation works
-
-Position and velocity are stored as `(px, py, vx, vy)` packed into a 1×N `RGBA32F` float texture. Each frame, a fragment shader renders to the *other* texture, then they swap — ping-pong.
-
-The physics shader loops over every particle for each particle (O(n²) in GLSL), computing:
-- **Repulsion** within `repR`: `force = (dist / repR - 1.0) * 2.0`
-- **Attraction/repulsion** within `interR`: looked up from a 10×10 `R32F` force matrix via `texelFetch`
-- **Density limiting**: reduces attractive forces when too many same-type particles are nearby
-- **Toroidal wrapping**: `delta -= round(delta / region) * region`
-
-Rendering reads positions directly from the texture in the vertex shader using `gl_VertexID` — no CPU readback. Single `gl.drawArrays(gl.POINTS, ...)` call per frame.
-
-GPU sim is capped at 4096 particles — hard limit from the fragment shader loop. CPU fallback handles up to 25,000 but is slower.
-
----
-
-## Controls
-
-- Sliders: particle count, types (1–10), dampening, repulsion/interaction radius, density limit, point size
-- **Force matrix**: per-type sliders for attraction to every other type (-1 repel → +1 attract)
-- **Type colors**: click type swatch → color picker
-- **Spawn at cursor**: pick types + count → click or press `1`
-- `Space` pause · `R` reset · `Scroll` sim speed (0.25×–3×) · `M` toggle menu
-
----
-
-## Running it
+Sliders control particle count, number of types, dampening, repulsion/interaction radius,
+density limit, and point size, plus a full force matrix (drag each type's pull toward every
+other type, from repel to attract) and a color picker per type. Click to spawn at the cursor,
+Space pauses, R resets, scroll adjusts sim speed, M toggles the menu.
 
 ```bash
 # Windows
 start-server.bat
 
-# Any platform
+# any platform
 python -m http.server 8080
 ```
-Then open `http://localhost:8080`.
-
-Requires WebGL2. Falls back to a CPU version if unavailable — same physics, spatial grid optimization, runs on the main thread.
-
----
-
-## Structure
-
-```
-index.html              # Canvas + UI (142 lines)
-js/
-  simulation-gpu.js     # GPU ping-pong physics + shader (308 lines)
-  simulation.js         # CPU fallback simulation (232 lines)
-  simulation-worker.js  # Worker wrapper for CPU sim (41 lines)
-  renderer.js           # WebGL2 point sprite renderer (191 lines)
-  app.js                # App loop, controls, UI binding (569 lines)
-  slider.js             # Custom slider widget (63 lines)
-  utils.js              # Utilities (13 lines)
-```
-
-**~1,560 lines.**
+Then open `http://localhost:8080`. Needs WebGL2 — falls back to a CPU version (same physics,
+just a spatial grid instead of the GPU trick) if that's not available.
